@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Content Editor | CrewAI</title>
+    <!-- Use Inter font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface: rgba(30, 41, 59, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --gradient-start: #3b82f6;
+            --gradient-end: #8b5cf6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 2rem;
+            margin-top: 3rem;
+            box-sizing: border-box;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 0;
+            background: linear-gradient(to right, var(--gradient-start), var(--gradient-end));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.05em;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+
+        .glass-panel {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--surface-border);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--surface-border);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        button {
+            background: linear-gradient(to right, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-panel {
+            margin-top: 2rem;
+            display: none;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-content {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .result-content h1, .result-content h2, .result-content h3 {
+            color: white;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            background: none;
+            -webkit-text-fill-color: initial;
+        }
+        
+        .result-content h1 { font-size: 2rem; }
+        .result-content h2 { font-size: 1.5rem; }
+        .result-content h3 { font-size: 1.25rem; }
+        .result-content p { margin-bottom: 1rem; color: #cbd5e1; }
+        
+        .error-message {
+            color: #ef4444;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>AI Content Editor</h1>
+            <p class="subtitle">Powered by CrewAI & Groq (Llama-3 70B)</p>
+        </header>
+
+        <div class="glass-panel">
+            <div class="input-group">
+                <label for="blogDraft">Paste your draft here</label>
+                <textarea id="blogDraft" placeholder="Start typing or paste your unedited blog post..."></textarea>
+            </div>
+            
+            <button id="editBtn" onclick="submitDraft()">
+                <span id="btnText">Refine & Optimize</span>
+                <div class="loader" id="loader"></div>
+            </button>
+            
+            <div id="errorBox" class="error-message"></div>
+        </div>
+
+        <div class="glass-panel result-panel" id="resultPanel">
+            <label>Refined Markdown Result</label>
+            <div class="result-content" id="resultContent">
+                <!-- Marked down content will appear here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function submitDraft() {
+            const draftText = document.getElementById('blogDraft').value;
+            const editBtn = document.getElementById('editBtn');
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('loader');
+            const errorBox = document.getElementById('errorBox');
+            const resultPanel = document.getElementById('resultPanel');
+            const resultContent = document.getElementById('resultContent');
+
+            if (!draftText.trim()) {
+                errorBox.innerText = "Please enter some text to refine.";
+                return;
+            }
+
+            // UI Loading state
+            editBtn.disabled = true;
+            btnText.innerText = 'Agent is thinking...';
+            loader.style.display = 'block';
+            errorBox.innerText = '';
+            resultPanel.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/edit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ blog_draft: draftText })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    errorBox.innerText = 'Error: ' + data.error;
+                } else if (data.edited_content) {
+                    // Update result
+                    resultContent.innerHTML = marked.parse(data.edited_content);
+                    resultPanel.style.display = 'block';
+                    
+                    // Scroll to result
+                    setTimeout(() => {
+                        resultPanel.scrollIntoView({ behavior: 'smooth' });
+                    }, 100);
+                }
+
+            } catch (err) {
+                errorBox.innerText = 'Network error: ' + err.message;
+            } finally {
+                // Reset UI
+                editBtn.disabled = false;
+                btnText.innerText = 'Refine & Optimize';
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

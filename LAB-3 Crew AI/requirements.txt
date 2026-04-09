@@ -1,0 +1,6 @@
+crewai
+langchain-groq
+fastapi
+uvicorn
+python-dotenv
+markdown
